@@ -102,7 +102,7 @@ def train_pretrained(
     loaders = {
         split: DataLoader(
             WaveformDataset(examples), batch_size=exp.batch_size, shuffle=(split == "train"),
-            num_workers=2, collate_fn=collate, pin_memory=device.type == "cuda",
+            num_workers=0, collate_fn=collate, pin_memory=device.type == "cuda",
         )
         for split, examples in splits.items()
     }

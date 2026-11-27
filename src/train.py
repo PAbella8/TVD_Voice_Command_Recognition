@@ -14,7 +14,9 @@ Artifacts are written to ``<output-dir>/<experiment>/``.
 from __future__ import annotations
 
 import argparse
+import faulthandler
 import time
+import traceback
 from pathlib import Path
 
 from .config import DEFAULT_OUTPUT_DIR, DEFAULT_SEED, set_seed
@@ -135,6 +137,7 @@ def main(argv=None) -> None:
     parser.add_argument("--skip-existing", action="store_true",
                         help="Skip experiments that already have metrics.json.")
     args = parser.parse_args(argv)
+    faulthandler.enable()  # print a traceback even if the process crashes hard
 
     if any(isinstance(EXPERIMENTS[n], KerasExperiment) for n in _expand(args.experiment)):
         import tensorflow as tf
@@ -144,24 +147,34 @@ def main(argv=None) -> None:
             tf.config.experimental.set_memory_growth(gpu, True)
 
     splits, label_names = load_splits(args.data_dir, subset=args.subset, seed=args.seed)
-    print({s: len(e) for s, e in splits.items()}, f"{len(label_names)} classes")
+    print({s: len(e) for s, e in splits.items()}, f"{len(label_names)} classes", flush=True)
 
+    failed = []
     for name in _expand(args.experiment):
         exp = EXPERIMENTS[name]
         out_dir = args.output_dir / name
         if args.skip_existing and (out_dir / "metrics.json").exists():
-            print(f"Skipping {name}: results already exist.")
+            print(f"Skipping {name}: results already exist.", flush=True)
             continue
-        print(f"\n=== {name}: {exp.description} ===")
+        print(f"\n=== {name}: {exp.description} ===", flush=True)
+        if not isinstance(exp, KerasExperiment):
+            from .pretrained import train_pretrained  # imports torch, so it gets seeded
         set_seed(args.seed)
-        if isinstance(exp, KerasExperiment):
-            metrics = train_keras(exp, splits, label_names, out_dir, args)
-        else:
-            from .pretrained import train_pretrained
-
-            metrics = train_pretrained(exp, splits, label_names, out_dir, args)
+        try:
+            if isinstance(exp, KerasExperiment):
+                metrics = train_keras(exp, splits, label_names, out_dir, args)
+            else:
+                metrics = train_pretrained(exp, splits, label_names, out_dir, args)
+        except Exception:
+            # Keep going with the remaining experiments; report the failures at the end.
+            traceback.print_exc()
+            failed.append(name)
+            continue
         print(f"{name}: test accuracy {100 * metrics['test_accuracy']:.2f}% "
-              f"(macro-F1 {100 * metrics['test_macro_f1']:.2f}%)")
+              f"(macro-F1 {100 * metrics['test_macro_f1']:.2f}%)", flush=True)
+
+    if failed:
+        raise SystemExit(f"Failed experiments: {', '.join(failed)}")
 
 
 if __name__ == "__main__":

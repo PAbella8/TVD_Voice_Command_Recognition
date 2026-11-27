@@ -2,6 +2,7 @@
 
 import os
 import random
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -27,20 +28,17 @@ DEFAULT_OUTPUT_DIR = Path("outputs")
 
 
 def set_seed(seed: int = DEFAULT_SEED) -> None:
-    """Seed Python, NumPy and (if installed) TensorFlow and PyTorch."""
+    """Seed Python, NumPy and whichever of TensorFlow / PyTorch is already imported.
+
+    Frameworks are never imported here: loading TensorFlow and PyTorch in the same
+    process makes them compete for the GPU (and their CUDA libraries can clash).
+    """
     os.environ["PYTHONHASHSEED"] = str(seed)
     random.seed(seed)
     np.random.seed(seed)
-    try:
-        import tensorflow as tf
-
-        tf.random.set_seed(seed)
-    except ImportError:
-        pass
-    try:
-        import torch
-
+    if "tensorflow" in sys.modules:
+        sys.modules["tensorflow"].random.set_seed(seed)
+    if "torch" in sys.modules:
+        torch = sys.modules["torch"]
         torch.manual_seed(seed)
         torch.cuda.manual_seed_all(seed)
-    except ImportError:
-        pass
