@@ -1,0 +1,14 @@
+# Models trained from scratch (Keras 3 on the TensorFlow backend)
+tensorflow>=2.16
+keras>=3.0
+
+# Pretrained speech encoders
+torch>=2.3
+transformers>=4.40
+
+# Utilities
+numpy
+pandas
+matplotlib
+tqdm
+jupyter
