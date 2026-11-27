@@ -73,7 +73,7 @@ def _run_epoch(model, loader, device, optimizer=None, scaler=None, desc=""):
     total_loss, correct, seen = 0.0, 0, 0
     all_preds, all_labels = [], []
     use_amp = device.type == "cuda"
-    for inputs, labels in tqdm(loader, desc=desc, leave=False):
+    for inputs, labels in tqdm(loader, desc=desc, leave=False, disable=None):
         inputs, labels = inputs.to(device), labels.to(device)
         with torch.set_grad_enabled(train), torch.autocast(device.type, enabled=use_amp):
             logits = model(inputs)
@@ -96,7 +96,7 @@ def train_pretrained(
     exp: PretrainedExperiment, splits, label_names, out_dir: Path, args
 ) -> dict:
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    print("Device:", device)
+    print("Device:", device, flush=True)
 
     collate = Collator(exp.checkpoint)
     loaders = {
@@ -126,14 +126,15 @@ def train_pretrained(
         for key, value in zip(history, (tr_loss, tr_acc, va_loss, va_acc)):
             history[key].append(value)
         print(f"epoch {epoch:2d}  loss {tr_loss:.4f}  acc {tr_acc:.4f}  "
-              f"val_loss {va_loss:.4f}  val_acc {va_acc:.4f}")
+              f"val_loss {va_loss:.4f}  val_acc {va_acc:.4f}  "
+              f"({time.time() - start:.0f} s)", flush=True)
         if va_loss < best_loss:
             best_loss, bad_epochs = va_loss, 0
             best_state = copy.deepcopy({k: v.cpu() for k, v in model.state_dict().items()})
         else:
             bad_epochs += 1
             if bad_epochs >= exp.patience:
-                print(f"Early stopping after {epoch} epochs.")
+                print(f"Early stopping after {epoch} epochs.", flush=True)
                 break
     train_time = time.time() - start
 

@@ -68,6 +68,7 @@ All models are trained with early stopping on validation loss. The Keras models 
 │   ├── train.py         # CLI: train + evaluate + save artifacts
 │   ├── evaluation.py    # metrics, curves, confusion matrices
 │   ├── report.py        # aggregate results into a table and a chart
+│   ├── package.py       # zip results / best model for download
 │   └── predict.py       # classify your own WAV files
 ├── notebooks/
 │   ├── 01_data_and_features.ipynb
