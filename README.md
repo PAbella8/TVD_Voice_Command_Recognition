@@ -4,8 +4,7 @@ Keyword spotting on the [Speech Commands](https://arxiv.org/abs/1804.03209) data
 
 It started as our entry to a Kaggle competition organized for the TVD course at university, and was later refactored into a reproducible codebase and retrained.
 
-<!-- TODO after retraining: replace with assets/results.png -->
-<!-- ![Test accuracy per model](assets/results.png) -->
+![Test accuracy per model](assets/results.png)
 
 ## Highlights
 
@@ -17,8 +16,46 @@ It started as our entry to a Kaggle competition organized for the TVD course at 
 
 ## Results
 
-<!-- TODO after retraining: paste assets/results.md here -->
-*Results will be filled in after the retraining run.*
+All numbers are on the speaker-independent test split (6,874 clips from speakers never seen in training). Each model was trained once, with seed 42, on a Kaggle T4 GPU.
+
+| Experiment | Family | Description | Test accuracy | Macro-F1 | Parameters | Train time |
+|---|---|---|---:|---:|---:|---:|
+| `cnn_baseline_linear` | CNN | Tutorial baseline CNN, linear spectrogram | 69.65% | 70.22% | 0.46 M | 1 min |
+| `cnn_linear` | CNN | CNN + BatchNorm/dropout/L2, linear spectrogram | 89.44% | 89.90% | 0.55 M | 3 min |
+| `cnn_mfcc` | CNN | CNN + BatchNorm/dropout/L2, MFCC | 90.70% | 90.75% | 0.55 M | 3 min |
+| `cnn_mel_simple` | CNN | CNN without regularization, log-Mel | 87.47% | 87.60% | 0.32 M | 1 min |
+| `cnn_mel` | CNN | CNN + BatchNorm/dropout/L2, log-Mel | 92.06% | 92.31% | 0.55 M | 3 min |
+| `crnn_lstm_mel` | CRNN | Conv front-end + LSTM, log-Mel | 95.32% | 95.50% | 0.61 M | 14 min |
+| `crnn_gru_mel` | CRNN | Conv front-end + GRU, log-Mel | 95.72% | 95.97% | 0.47 M | 10 min |
+| `crnn_bilstm_mel` | CRNN | Conv front-end + BiLSTM, log-Mel | 95.80% | 95.97% | 1.21 M | 14 min |
+| `crnn_bigru_mel` | CRNN | Conv front-end + BiGRU, log-Mel | 95.82% | 95.89% | 0.91 M | 14 min |
+| `transformer_mel` | Transformer | 4-block pre-norm Transformer + SpecAugment, log-Mel | 95.46% | 95.68% | 0.21 M | 9 min |
+| `wav2vec2` | Pretrained | wav2vec 2.0 Base, top 2 layers fine-tuned, mean+max pooling head | 96.25% | 96.03% | 14.22 M trainable | 74 min |
+| `hubert` | Pretrained | HuBERT Base, top 2 layers fine-tuned, mean+max pooling head | 97.00% | 96.96% | 14.22 M trainable | 53 min |
+
+Fine-tuned **HuBERT** is the best model: **97.0% accuracy, 206 errors out of 6,874 clips**. The best model trained from scratch, a BiGRU CRNN, reaches 95.8% with 0.9 M parameters. All five recurrent and Transformer models land within half a point of each other.
+
+### What we learned
+
+- **Features: log-Mel > MFCC > linear.** With the same regularized CNN, log-Mel reaches 92.1%, MFCC 90.7% and the linear spectrogram 89.4%. The Mel scale gives the CNN a compact input with the right resolution in the low frequencies. MFCC compresses it further, and the DCT throws away local time-frequency patterns that convolutions can use. The MFCC model also used its whole 50-epoch budget, so it may still be slightly under-trained.
+- **Regularization matters.** BatchNorm, dropout and L2 lift the log-Mel CNN from 87.5% to 92.1%. Without them, it stops improving after 12 epochs because it overfits the training speakers.
+- **Modelling time beats modelling images.** The CNN resizes the spectrogram to 32×32 and treats it like a picture. Adding a recurrent layer over the full-resolution time axis gains 3 to 4 points. Bidirectional layers and GRU vs. LSTM make little difference: the four CRNNs are within 0.5 points of each other.
+- **The Transformer is the most parameter-efficient model.** It reaches 95.5% with only 0.21 M parameters, a quarter of the BiGRU CRNN. SpecAugment does a lot of the work on a dataset this small.
+- **Self-supervised pretraining gives the last 1 to 1.2 points.** We fine-tune only the top two layers (14 M of 94 M parameters). HuBERT beats wav2vec 2.0 (97.0% vs. 96.2%) and trains faster. In both, training accuracy stays below validation accuracy because the encoder's time masking and dropout are only active during training. Both models used their whole 15-epoch budget, and validation loss was still slowly improving.
+
+### Where the models fail
+
+![HuBERT confusion matrix](assets/best_confusion_matrix.png)
+
+- **`tree` ↔ `three`** is the main confusion for every model: 26 of HuBERT's 206 errors, and 46 for the log-Mel CNN. The two words differ only in the initial /θ/ vs. /t/, a short, low-energy sound that many speakers blur.
+- **`go` / `no` / `down`** are the next weak spot for the spectrogram models (36 `go`↔`no` swaps for the CNN, 8 for the BiGRU). The pretrained encoders mostly solve this: HuBERT makes 3 of these swaps.
+- **Background noise** is harder for the spectrogram models (89.7% recall for the BiGRU), but the test set has only 39 noise chunks, so one chunk is worth 2.6 points of recall. HuBERT gets 97.4%.
+
+The errors overlap a lot: 156 of HuBERT's 206 mistakes are also made by wav2vec 2.0. These are mostly clips that are genuinely ambiguous, truncated or noisy, so they set a practical ceiling for this setup.
+
+### Comparison with the original coursework
+
+In the original course notebook, which used a random per-file split, the BiGRU scored 94.8%, the Transformer 95.1%, wav2vec 2.0 96.5% and HuBERT 95.0%. HuBERT was held back by a batching bug that this version fixes. On the harder speaker-independent split, every retrained model matches or beats its earlier score, and the ranking now follows what you would expect from the literature: HuBERT > wav2vec 2.0 > recurrent / Transformer > CNN.
 
 ## Dataset
 

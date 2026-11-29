@@ -75,8 +75,10 @@ def bar_chart(rows: list[dict], path: Path) -> None:
     ax.spines["bottom"].set_color("#c2c2c2")
     present = [f for f in FAMILIES if any(r["family"] == f for r in rows)]
     ax.legend(handles=[Patch(color=FAMILY_COLORS[f], label=f) for f in present],
-              loc="lower right", frameon=False, labelcolor=INK_SECONDARY)
-    ax.set_title("Keyword spotting on Speech Commands (31 classes)", color=INK, loc="left")
+              loc="lower left", bbox_to_anchor=(0, 1.0), ncol=len(present), frameon=False,
+              labelcolor=INK_SECONDARY, handlelength=1.2, columnspacing=1.4, borderaxespad=0.2)
+    ax.set_title("Keyword spotting on Speech Commands (31 classes)", color=INK, loc="left",
+                 pad=30)
     fig.tight_layout()
     fig.savefig(path, dpi=150)
     plt.close(fig)
