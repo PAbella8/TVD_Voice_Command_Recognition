@@ -11,7 +11,7 @@ It started as our entry to a Kaggle competition organized for the TVD course at 
 - **Feature study.** Linear spectrogram vs. log-Mel vs. MFCC, using the same CNN.
 - **Architectures.** CNN, convolutional-recurrent networks (LSTM / GRU, uni- and bidirectional), and a Transformer encoder with SpecAugment.
 - **Transfer learning.** Fine-tuning of wav2vec 2.0 and HuBERT with a shared recipe: the top layers are unfrozen, the head uses mean+max pooling, and the encoder and head have different learning rates.
-- **Sound evaluation.** We use the official speaker-disjoint splits instead of a random per-file split. With a random split, held-out clips mostly come from speakers already seen in training, which inflates the accuracy (see [notebook 01](notebooks/01_data_and_features.ipynb)).
+- **Sound evaluation.** We use the official speaker-disjoint splits instead of a random per-file split. With a random split, 99.9% of held-out clips come from speakers already seen in training, which inflates the accuracy (see [notebook 01](notebooks/01_data_and_features.ipynb)).
 - **Reproducible.** Every experiment is defined by name in [`src/experiments.py`](src/experiments.py) and runs with a single command, locally or on a free Kaggle GPU.
 
 ## Results
@@ -81,6 +81,8 @@ waveform (16 000 samples)
                                      └─ 64 Mel filters ─ log ─┬─ log-Mel (124 × 64)
                                                               └─ DCT ─ MFCC (124 × 20)
 ```
+
+![The word "tree" as a waveform and in the three input representations](assets/features.png)
 
 | Family | Model | Notes |
 |---|---|---|
