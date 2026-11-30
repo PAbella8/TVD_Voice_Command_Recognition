@@ -1,9 +1,3 @@
-# Original coursework notebook: its outputs contain a Kaggle API key. Never commit it.
-TVD_3_2025_final.ipynb
-
-# Original coursework report (Spanish, course-specific); kept locally as reference
-INFORME PRACTICA 3 TVD.pdf
-
 # Credentials
 kaggle.json
 .env
@@ -11,10 +5,10 @@ kaggle.json
 # Data and training outputs (figures/metrics worth keeping are copied to assets/)
 data/
 outputs/
+best_model/
 *.keras
 *.pt
 *.h5
-submission.csv
 
 # Python / Jupyter
 __pycache__/
